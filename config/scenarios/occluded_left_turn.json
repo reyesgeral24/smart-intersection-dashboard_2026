@@ -1,0 +1,23 @@
+{
+  "scenario_id": "occluded_left_turn",
+  "robot_id": "rosmaster_1",
+  "description": "Left turn with a stationary obstacle and ROSMASTER 2 parked at N3.",
+  "linear_speed_mps": 0.50,
+  "turn_rate_radps": 1.50,
+  "approach_m": 1.28,
+  "entry_m": 0.7866666666666666,
+  "exit_m": 2.066666666666667,
+  "turn_degrees": 90,
+  "pad_size_m": 0.60,
+  "pad_count": 24,
+  "robot_length_m": 0.34,
+  "robot_width_m": 0.19,
+  "start_pad": "S6",
+  "obstacle_length_m": null,
+  "obstacle_width_m": null,
+  "obstacle_pad": "",
+  "obstacle_notes": "Record the obstacle dimensions, reference pad, and offset from the pad edge after checking visibility and path clearance.",
+  "car2_start_pad": "N3",
+  "car2_motion": "stationary",
+  "approved_for_motion": false
+}

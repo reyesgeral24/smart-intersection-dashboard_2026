@@ -1,0 +1,5 @@
+{
+  "scenario_id": "forward_test",
+  "forward_speed_mps": 0.10,
+  "forward_distance_m": 1.80
+}
