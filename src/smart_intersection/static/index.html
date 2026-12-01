@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Smart Intersection Control Center</title>
+  <link rel="stylesheet" href="/static/style.css?v=occluded-loadouts">
+  <script src="/static/app.js?v=english-dashboard" defer></script>
+</head>
+<body class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true">╬</span>SMART<br>INTERSECTION</a>
+    <nav aria-label="Control Center">
+      <button class="nav active" data-page="overview"><span aria-hidden="true">⌂</span>Control Center</button>
+      <button class="nav" data-page="robots"><span aria-hidden="true">▣</span>Robots</button>
+      <button class="nav" data-page="scenarios"><span aria-hidden="true">⑂</span>Scenarios</button>
+    <!-- <button class="nav" data-page="infrastructure"><span aria-hidden="true">◇</span>Infrastructure</button>
+      <button class="nav" data-page="carla"><span aria-hidden="true">▱</span>CARLA</button>
+      <button class="nav" data-page="safety"><span aria-hidden="true">♧</span>AI Safety</button>
+    -->
+      <button class="nav settings" data-page="settings"><span aria-hidden="true">⚙</span>Settings</button>
+    </nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><h1 id="page-title">Control Center</h1><p id="subtitle">Physical robots and digital twin management</p></div>
+      <div id="availability" class="chip" role="status">Connecting…</div>
+    </header>
+
+    <section id="overview" class="page active">
+      <div class="two-col overview-grid">
+        <article class="panel illustration">
+          <label for="hero-robot">Robot</label>
+          <select id="hero-robot"><option>ROSMASTER 1</option><option>ROSMASTER 2</option></select>
+          <img src="/static/rosmaster.webp" alt="Technical illustration of a ROSMASTER with front camera, rotating LiDAR and radio antennas">
+        </article>
+        <article class="panel illustration">
+          <h2>Intersection View <small>Track schematic</small></h2>
+          <img src="/static/intersection.webp?v=two-lane" alt="Top-down view of a two-lane intersection showing the planned left turn">
+        </article>
+      </div>
+      <div class="summary-row">
+        <div id="fleet-summary" class="two-col"></div>
+        <div class="panel quick">
+          <label>Scenario <select id="overview-scenario"></select></label>
+          <button id="open-scenario" class="primary">Open scenario</button>
+        </div>
+      </div>
+      <div class="panel quick footer-controls">
+        <div id="overview-plan" class="specs"></div>
+        <button type="button" class="danger" id="stop-all">Stop Motion</button>
+      </div>
+    </section>
+
+    <section id="robots" class="page">
+      <div id="robot-cards" class="two-col"></div>
+    </section>
+
+    <section id="scenarios" class="page">
+      <form id="scenario-form" class="panel editor">
+        <label>Scenario <select id="scenario-select"></select></label>
+        <p id="geometry"></p>
+        <div id="scenario-fields" class="robot-loadouts"></div>
+        <div class="action-bar">
+          <button class="primary" type="submit">Save</button>
+          <button class="outline" type="button" data-scenario-op="deploy">Deploy</button>
+          <button class="outline" type="button" data-scenario-op="verify">Verify</button>
+          <button class="outline" type="button" id="load-demo" hidden>Load 0.50 m/s demo</button>
+          <button class="outline" type="button" id="discard">Reload saved</button>
+        </div>
+      </form>
+      <article class="panel operation">
+        <h2>Stage plan</h2>
+        <div id="plans"></div>
+        <label id="moving-robot-field">Moving robot <select id="scenario-robot"></select></label>
+        <p id="unsafe-run-help" hidden>Both robots start straight. Confirm ROSMASTER 2 has cleared the crossing before ROSMASTER 1 turns.</p>
+        <label class="confirmation"><input type="checkbox" id="operator-confirm"> I am at the track, the route is clear, and the physical stop is accessible.</label>
+        <div class="action-bar">
+          <button class="outline" id="arm">Enable Motion</button>
+          <button class="primary" data-scenario-op="begin">Run</button>
+          <button class="primary" data-scenario-op="next">Run next stage</button>
+          <button class="danger" id="stop-scenario">Stop Scenario</button>
+        </div>
+        <p id="run-status"></p>
+      </article>
+    </section>
+
+    <section id="infrastructure" class="page">
+      <article class="panel">
+        <h2>Services</h2>
+        <div id="services"></div>
+        <div class="action-bar">
+          <button class="primary" data-infra="start">Start configured services</button>
+          <button class="outline" data-infra="provision_ditto">Provision Ditto</button>
+          <button class="outline" data-infra="stop">Stop managed services</button>
+        </div>
+      </article>
+    </section>
+
+    <section id="carla" class="page">
+      <article class="panel">
+        <h2>CARLA connection</h2>
+        <p id="carla-status"></p>
+        <div class="action-bar">
+          <button class="primary" data-infra="start_carla">Start CARLA</button>
+          <button class="outline" data-infra="start_mirror">Start Ditto mirror</button>
+        </div>
+      </article>
+    </section>
+
+    <section id="safety" class="page">
+      <article class="panel">
+        <h2>Advisory assessment</h2>
+        <p id="ai-state"></p>
+        <dl id="ai-metrics" class="readouts"></dl>
+        <p>Occlusion events come from the tracking source. Physical braking remains under operator control.</p>
+        <a class="outline download" href="/api/results.csv">Export experiment log</a>
+      </article>
+    </section>
+
+    <section id="settings" class="page">
+      <article class="panel">
+        <h2>Local configuration</h2>
+        <dl class="readouts">
+          <dt>Jetson identities, ROS1 and limits</dt><dd>config/robots.json</dd>
+          <dt>Middleware, CARLA and ingest</dt><dd>config/local.json</dd>
+        </dl>
+        <p>Restart the dashboard after editing these files. Use a physical emergency stop in the lab.</p>
+      </article>
+    </section>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+  </main>
+</body>
+</html>

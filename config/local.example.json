@@ -1,0 +1,11 @@
+{
+  "ingest_token": "",
+  "infrastructure": {
+    "compose_projects": [],
+    "start_on_launch": false,
+    "ditto": {"url": "http://localhost:8080/api/2/things"},
+    "mqtt": {"host": "127.0.0.1", "port": 1883},
+    "carla": {},
+    "pipelines": {}
+  }
+}

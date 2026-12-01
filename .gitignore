@@ -1,0 +1,14 @@
+config/local.json
+config/scenarios/history/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+logs/
+results/
+.DS_Store
+config/robots.json
+config/runtime/
+
+.venv-dashboard/

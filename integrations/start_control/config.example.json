@@ -1,0 +1,17 @@
+{
+  "ssh_target": "jetson@192.168.0.101",
+  "remote_scripts": "/home/jetson/rosmaster_ros1/rosmaster_ros1",
+  "serial_port": "/dev/ttyUSB2",
+  "takeover_original": true,
+  "kuksa_host": "127.0.0.1",
+  "kuksa_port": 55555,
+  "kuksa_path": "Vehicle.Capstone.TelemetryJson",
+  "kuksa_transport": "insecure",
+  "ditto_url": "http://127.0.0.1:8080",
+  "ditto_thing_id": "org.eclipse.ditto:cart01",
+  "ditto_feature": "rosmasterTelemetry",
+  "ditto_user": "ditto",
+  "ditto_password_env": "DITTO_PASSWORD",
+  "compose_projects": [],
+  "stale_after_s": 2.0
+}
