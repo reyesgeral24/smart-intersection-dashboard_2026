@@ -22,7 +22,7 @@ from robot_agents.managed.protocol import ROBOTS, SCENARIOS, digest, validate
 from .infrastructure import Infrastructure
 from .results import Results, proximity
 from .robots import Robot
-from .windows_ssh import WindowsSSH
+from .ssh import PosixSSH, WindowsSSH
 from .scenarios import BOUNDS, Scenarios
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,10 +69,18 @@ def create_app(root=ROOT, runtime=None, robot_factory=Robot):
     robots = {name: robot_factory(name, robot_config.get(name, {})) for name in ROBOTS}
     infrastructure = Infrastructure(local.get('infrastructure', {}), robots)
     runtime = runtime or root / 'config' / 'runtime'
-    if os.name == 'nt' and robot_factory is Robot:
+    if robot_factory is Robot:
         for robot in robots.values():
-            if not (robot.cfg.get('ssh_target') and robot.cfg.get('machine_id')):
-                robot.terminal = WindowsSSH(robot.name, runtime / 'ssh')
+            if os.name == 'nt':
+                if not (robot.cfg.get('ssh_target') and robot.cfg.get('machine_id')):
+                    robot.terminal = WindowsSSH(robot.name, runtime / 'ssh')
+            else:
+                robot.terminal = PosixSSH(
+                    robot.name, runtime / 'ssh',
+                    robot.cfg.get('ssh_target', ''),
+                    robot.cfg.get('machine_id', ''),
+                )
+                robot.ssh_address = robot.terminal.resolve()
     scenarios = Scenarios(root, runtime / 'scenarios')
     results = Results(runtime / 'results.sqlite3')
     control_token = secrets.token_urlsafe(32)

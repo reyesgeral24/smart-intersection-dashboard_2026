@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -16,6 +17,7 @@ from smart_intersection.app import ROOT, create_app
 from smart_intersection.results import proximity
 from smart_intersection.robots import Robot, bundle
 from smart_intersection.scenarios import Scenarios
+from smart_intersection.ssh import PosixSSH
 
 
 class FakeRobot(Robot):
@@ -166,6 +168,140 @@ class ControlTests(unittest.TestCase):
             log = self.client.get('/api/results.csv').text
             for name in ('track_latency', 'risk_assessment', 'occlusion_observed'):
                 self.assertIn(name, log)
+
+
+class PosixSSHTests(unittest.TestCase):
+    def test_failed_connection_keeps_the_attempted_address_and_ssh_error(self):
+        class FailedTransport:
+            def open(self, *_args):
+                raise RuntimeError('OpenSSH exited before session: Connection timed out')
+
+        robot = Robot('rosmaster_1', {})
+        robot.terminal = FailedTransport()
+        robot.wanted.set()
+
+        robot.connect_interactive('192.168.0.100', None, False)
+
+        self.assertEqual(robot.ssh_address, '192.168.0.100')
+        self.assertIn('Connection timed out', robot.detail)
+
+    def test_registration_restores_address_and_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            transport = PosixSSH(
+                'rosmaster_1', Path(temp), 'jetson@192.168.0.100', ''
+            )
+            self.assertEqual(transport.resolve(), '192.168.0.100')
+            self.assertEqual(transport.identity(), (None, ''))
+
+            transport._save_registration('a' * 32, 'board-serial', '192.168.0.105')
+
+            self.assertTrue(transport.registered())
+            self.assertEqual(transport.resolve(), '192.168.0.105')
+            self.assertEqual(transport.identity(), ('a' * 32, 'board-serial'))
+
+    def test_rejects_ssh_options_in_address_before_network_access(self):
+        with tempfile.TemporaryDirectory() as temp:
+            transport = PosixSSH('rosmaster_1', Path(temp))
+            with patch('smart_intersection.ssh.socket.socket') as create_socket:
+                for address in ('-oProxyCommand=malicious', '192.168.0.999'):
+                    with self.subTest(address=address), self.assertRaisesRegex(
+                            ValueError, 'valid Jetson SSH username'):
+                        transport.open(
+                            threading.Event(), b'payload', ('deploy', 'session'),
+                            address=address,
+                        )
+                create_socket.assert_not_called()
+
+    def test_pairing_uses_strict_host_keys_and_registers_remote_identity(self):
+        class Channel:
+            def __init__(self):
+                self.sent = b''
+
+            def settimeout(self, _timeout):
+                pass
+
+            def makefile(self, mode, **_kwargs):
+                if mode == 'rb':
+                    return io.BytesIO(json.dumps(['c' * 64, 'a' * 32, 'board-serial']).encode() + b'\n')
+                return io.StringIO()
+
+            def sendall(self, payload):
+                self.sent += payload
+
+            def close(self):
+                pass
+
+        class Listener:
+            def __init__(self):
+                self.channel = Channel()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                pass
+
+            def bind(self, _address):
+                pass
+
+            def listen(self):
+                pass
+
+            def settimeout(self, _timeout):
+                pass
+
+            def getsockname(self):
+                return ('127.0.0.1', 12345)
+
+            def accept(self):
+                return self.channel, ('127.0.0.1', 54321)
+
+        class Process:
+            stderr = ()
+
+            def poll(self):
+                return None
+
+        with tempfile.TemporaryDirectory() as temp:
+            transport = PosixSSH('rosmaster_1', Path(temp), 'jetson@192.168.0.100')
+            listener = Listener()
+            process = Process()
+            with patch('smart_intersection.ssh.socket.socket', return_value=listener), \
+                    patch('smart_intersection.ssh.subprocess.Popen', return_value=process) as popen, \
+                    patch('smart_intersection.ssh.secrets.token_hex', return_value='c' * 64):
+                wanted = threading.Event()
+                wanted.set()
+                address, session = transport.open(
+                    wanted, b'package', ('deploy', 'session')
+                )
+
+            arguments = popen.call_args.args[0]
+            self.assertEqual(address, '192.168.0.100')
+            self.assertIsNotNone(session)
+            self.assertIn('BatchMode=yes', arguments)
+            self.assertIn('StrictHostKeyChecking=yes', arguments)
+            self.assertEqual(arguments[-2], 'jetson@192.168.0.100')
+            self.assertEqual(listener.channel.sent, b'package')
+            self.assertEqual(transport.identity(), ('a' * 32, 'board-serial'))
+
+    @unittest.skipUnless(os.name == 'posix', 'POSIX OpenSSH pairing')
+    def test_linux_status_exposes_pairing_and_start_uses_browser_address(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch('smart_intersection.app.config', return_value={}):
+                app = create_app(ROOT, Path(temp))
+                with patch.object(Robot, 'start_interactive') as start:
+                    with TestClient(app) as client:
+                        token = client.get('/api/control/session').json()['token']
+                        robots = client.get('/api/status').json()['robots']
+                        self.assertTrue(robots[0]['terminal'])
+                        self.assertFalse(robots[0]['registered'])
+                        response = client.post(
+                            '/api/robots/rosmaster_1/start',
+                            json={'address': '192.168.0.100'},
+                            headers={'x-control-token': token},
+                        )
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual(start.call_args.args[0], '192.168.0.100')
 
 
 class PackageTests(unittest.TestCase):

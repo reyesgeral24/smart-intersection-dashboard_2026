@@ -155,13 +155,18 @@ class Robot:
             self.state = 'connecting'
             self.serial = ''
             self.usb_check = ''
-            self.detail = 'Complete any SSH prompts in the Windows terminal'
+            self.detail = getattr(
+                self.terminal, 'connecting_detail', 'Complete SSH prompts to connect'
+            )
             self.thread = threading.Thread(target=self.connect_interactive,
                                            args=(address, other_identity, release), daemon=True)
             self.thread.start()
 
     def connect_interactive(self, address, other_identity, release):
         try:
+            if address:
+                with self.lock:
+                    self.ssh_address = address
             revision, payload = bundle(self.name)
             marker = '__SMART_INTERSECTION_MACHINE__'
             self.ssh_address, proc = self.terminal.open(
@@ -341,9 +346,12 @@ class Robot:
         if self.terminal:
             if self.terminal.registered():
                 self.ssh_address = self.terminal.resolve()
-                self.detail = 'Known Jetson SSH key found. Use Start to verify the machine and USB.'
+                self.detail = getattr(
+                    self.terminal, 'registered_detail',
+                    'Known Jetson SSH key found. Use Start to verify the machine and USB.',
+                )
             else:
-                self.detail = 'Use Start and enter the current Jetson IP. The SSH terminal verifies the host.'
+                self.detail = self.terminal.unregistered_detail
             return self.snapshot()
         self.config_valid()
         machine = shlex.quote(self.cfg['machine_id'])

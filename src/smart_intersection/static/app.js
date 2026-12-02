@@ -311,11 +311,17 @@ function robotDiagnostic(message) {
   if (message.includes('Select one verified serial device')) {
     return 'The Jetson could not identify the motor board port. Check the USB cable and power. If multiple ports are listed, verify the path in robots.json.';
   }
-  if (/SSH did not open|OpenSSH exited|Connection timed out/i.test(message)) {
-    return 'SSH did not open a session. Check that the Jetson is powered on, Ethernet is connected, and the IP is correct. If it changed, select Change IP and connect. Check the SSH window.';
+  if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(message)) {
+    return `OpenSSH rejected this Jetson host key. Verify its fingerprint, then connect once from this computer with ssh user@IP. ${message}`;
+  }
+  if (/Permission denied \(publickey|No more authentication methods/i.test(message)) {
+    return `SSH key authentication failed. Add the public key to the Jetson and make its private key available to this dashboard user. ${message}`;
+  }
+  if (/OpenSSH exited|Connection timed out|SSH did not open/i.test(message)) {
+    return `SSH did not open a session. Check the Jetson address, network reachability, and SSH key access. ${message}`;
   }
   if (message.includes('Complete any SSH prompts')) {
-    return 'Wait for the SSH prompt. Enter the password when asked. If the window stays blank, check the IP in PowerShell.';
+    return 'Complete the SSH host-key or authentication prompt in the Windows terminal.';
   }
   return message;
 }
