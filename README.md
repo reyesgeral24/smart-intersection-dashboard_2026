@@ -1,52 +1,51 @@
-# Smart Intersection
+# Smart Intersection Dashboard — Windows
 
-Safe & Smart Digital Twin of an Urban Intersection. The local Control Center connects to two ROSMASTER R2 Jetsons, manages supervised ROS1 Melodic movement stages, relays telemetry into the digital twin, and exports experiment results.
+The Control Center previews and runs supervised scenarios with two physical ROSMASTER roles. Use this branch for the Windows setup documented in Appendix A and Appendix B of the Preliminary Design Report.
 
-## Start the Windows Control Center
+## Get the project
 
-1. Extract this project to a writable folder. Install 64-bit CPython 3.12 with the Windows `py` launcher. Install OpenSSH Client for robot access and Docker Desktop if this computer will manage Compose.
-2. Double-click **Start-Dashboard.cmd**. On first launch it creates `.venv-dashboard`, installs the dashboard dependencies, copies the example configuration if needed, and opens [the local Control Center](http://127.0.0.1:8000). Do the first launch with Internet access. Subsequent launches reuse the environment.
-3. Open **Robots** to see both independent sessions and **Scenarios** to preview the physical plans. Preview and editing work before connecting any robot.
+Open the [repository](https://github.com/reyesgeral24/smart-intersection-dashboard_2026), select the branch named in this guide, and choose **Code → Download ZIP**. Extract the archive and open the extracted folder.
 
-Linux and macOS development launch from the project root:
+| Setup | Branch |
+| --- | --- |
+| Windows dashboard | [`main`](https://github.com/reyesgeral24/smart-intersection-dashboard_2026/tree/main) |
+| Linux dashboard | [`feat/linux`](https://github.com/reyesgeral24/smart-intersection-dashboard_2026/tree/feat/linux) |
+| Scenarios from the Jetson terminal | [`terminal-scenarios`](https://github.com/reyesgeral24/smart-intersection-dashboard_2026/tree/terminal-scenarios) |
 
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-PYTHONPATH=src:. python -m uvicorn smart_intersection.app:app --host 127.0.0.1 --port 8000
-```
+## Start the dashboard
 
-Run one backend worker on loopback. Close the server with Ctrl+C for controlled cleanup. Use an isolated lab network for ROS, MQTT and the development Ditto stack.
+1. Install 64-bit CPython 3.12 (recommended) with the Windows `py` launcher and enable the Windows OpenSSH Client. Use Internet access on the first run to install Python dependencies.
+2. Double-click `Start-Dashboard.cmd`. It creates or reuses `.venv-dashboard` and starts the local server.
+3. Open [the Control Center](http://127.0.0.1:8000). Open **Scenarios** to inspect the plans or **Robots** to connect a Jetson.
 
-## Pair the Jetsons once
+## Commission the robots
 
-Each Jetson must already have Ubuntu with ROS1 Melodic, its working ROS environment, the vendor `Rosmaster_Lib`, Python 3.6+ at `/usr/bin/python3`, and `fuser`, `tar`, and `sha256sum`. The active ROS interpreter may be the Jetson's existing Python 2 or 3 environment. The remote shell searches for an interpreter that can import ROS and the board library together.
+Each Jetson needs its existing ROS1 Melodic environment, `Rosmaster_Lib`, Python 3.6+ at `/usr/bin/python3`, and the `fuser`, `tar`, and `sha256sum` commands. Use the lab network and keep the robots stationary during commissioning.
 
-1. Power up each Jetson and verify its own SSH host-key fingerprint. Configure key authentication with Windows OpenSSH or an SSH agent. Connect to each once interactively to establish trust and run `cat /etc/machine-id` on that Jetson. Record the unique identity for the corresponding robot.
-2. Edit `config/robots.json`. Set `ssh_target` to the verified SSH user and stable hostname, such as `jetson@robot-one.local`, and copy that robot's identity into `machine_id`. A DHCP reservation or lab DNS name is another option. Start checks the remote identity before creating any files. If local DNS cannot follow DHCP changes, update that robot's configured target.
-3. Set `ros_overlay` to the Jetson's actual absolute workspace `devel/setup.bash` if needed. Leave `serial_device` blank to resolve a single stable `/dev/serial/by-id` device or a single USB/ACM adapter. If multiple devices exist, choose the verified by-id path. Keep the existing conservative command caps until physical calibration.
-4. Restart the dashboard. With both robots stationary, press **Diagnostics**, then **Start** on each robot. Watch the SSH connection, serial device, driver output, board voltage and live sequence. Optional `autoconnect: true` starts a read-only session when the dashboard starts.
+Verify each Jetson’s address and SSH host-key fingerprint. The launcher creates local copies of the example settings when needed. Use `config/robots.json` for local robot settings. Where multiple USB adapters exist, use the verified motor controller’s stable `/dev/serial/by-path/` path in `serial_device`. Numeric `ttyUSB` names can change after reconnection. Keep local configuration and SSH registration files out of Git.
 
-**Start sends the software automatically.** The dashboard packages the managed driver, ROS bootstrap, supervisor, exporter, bridge and the selected robot's movement script. It transfers and verifies the files under `~/.smart-intersection/<revision>` over SSH. The next Start or Restart installs a new revision when the package changes. A Wi-Fi interruption starts a fresh read-only session when SSH becomes reachable again. Reconnect invalidates verification and discards motion authorization.
+Open **Robots** and start the assigned card. Use **Change IP and connect** for a new or changed address. Confirm the fingerprint and authenticate in the SSH window when prompted. Wait for **Telemetry Live** before enabling movement. If SSH works but telemetry does not, check the card’s serial status and driver output.
 
-USB detection checks for owners. Stop a conflicting service through its normal service manager while the robot is stationary. If commissioning the identified same-user vendor controller from the original package, `takeover_original` is an explicit per-robot option. The supervisor identifies the current command and user before signalling it and writes a restore record. Read [Safety and recovery](docs/SAFETY.md) before using this option.
+## Preview and run scenarios
 
-## Run a supervised scenario
+You can open **Scenarios** and inspect the programmed stage plan before connecting the robots. To run a saved plan, connect the required robots, confirm live telemetry, then use **Save → Deploy → Verify**. If you edit the plan, deploy it again and verify it. After reconnecting, verify the deployed plan again before authorizing motion.
 
-1. In **Scenarios**, select a track configuration. Edit parameters and **Save**. The page shows the per-robot timed stage plan. The Safe and Unsafe demo plans and matching manual stage recipes use 0.50 m/s and 1.50 rad/s for the turn. The example robot profiles permit up to 0.50 m/s and 1.50 rad/s. Before deployment use settings within both robots' validated limits. These are command settings and require physical calibration.
-2. **Deploy** to the listed robots, then **Verify**. Plans are written atomically on each Jetson. The dashboard compares exact remote bytes and digest with the selected revision. Changing a field or reconnecting requires another verification before execution. A changed scenario requires redeployment.
-3. At the track, confirm clearance with a physical stop accessible. Choose the moving robot, check the operator confirmation and click **Enable Motion**, then **Run**. Confirm again for **Run next stage**. The Jetson reads the deployed plan again and starts only the selected stage. The vehicle is commanded to stop after each stage. Keep the supervising tab in the foreground during the run.
-4. Use **Stop Motion** to stop movement and revoke authorization, **Stop Scenario** to cancel the sequence, or **Stop Processes** to close the managed robot session. **Restart** returns to read-only. Use the physical stop whenever the vehicle must be stopped independently of the network.
+- **Safe Left Turn:** ROSMASTER 1 approaches the stop line and holds. After operator confirmation, it executes entry, turn, and exit continuously.
+- **Unsafe Left Turn:** With both cards ready and the operator at the track, use **Enable Motion** and **Start both robots**. The dashboard dispatches the opening requests in parallel. ROSMASTER 1 approaches and holds while ROSMASTER 2 crosses from N3 toward S5 continuously. Confirm that ROSMASTER 2 is stopped and clear before releasing ROSMASTER 1 to turn.
+- **Forward:** ROSMASTER 2 runs two straight segments with operator confirmation between them. Check the loaded speed and distance before deployment.
+- **Occluded Left Turn:** Preview the plan, document the obstacle and confirm the route before a supervised trial. Physical occlusion testing was pending at the end of Capstone I.
 
-The [scenario and geometry guide](docs/SCENARIOS.md) covers the approach-and-hold conflict demonstration and the obstacle measurements. The [architecture guide](docs/ARCHITECTURE.md) covers Docker, KUKSA, Mosquitto, Ditto, the optional ROS1 bridge and CARLA.
+Use **Stop Scenario** to cancel the run, **Stop Motion** to revoke motion authorization, and **Stop Processes** to close a robot session. Keep the physical stop accessible during track operation. See [Safety and recovery](docs/SAFETY.md).
 
-## Tests
+## Where to find the files
 
-```powershell
-.\.venv-dashboard\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-pipeline.txt pytest
-$env:PYTHONPATH = "$pwd\src;$pwd"
-.\.venv-dashboard\Scripts\python.exe -m pytest -q tests robot_agents/managed/tests integrations/start_control/tests
-```
+| Path | Purpose |
+| --- | --- |
+| `Start-Dashboard.cmd` and `scripts/start_dashboard.ps1` | Windows startup and dependency setup |
+| `src/smart_intersection/` | API, SSH sessions, scenario planning and web interface |
+| `config/scenarios/` | Versioned scenario defaults. Local saves can override them. |
+| `robot_agents/managed/` | Driver, supervisor and movement execution on the Jetson |
+| `tests/` | Dashboard and supervisory tests |
+| `integrations/` and `vendor_reference/` | Optional digital twin integration code and configuration |
 
-Use `PYTHONPATH=src:.` on Linux. The full vendored integration suite is run separately from its directory with its own dependencies. The included Windows CARLA wheel is for CPython 3.10 x64. Hardware, simulator server, and Windows commissioning remain necessary. See the accompanying test report for observed results and the remaining lab checks.
+The Windows dashboard and scenario preview can start without Docker, CARLA, Ditto, or KUKSA. The optional integrations use files under `vendor_reference/`. Follow the [architecture guide](docs/ARCHITECTURE.md) when commissioning that stack. Keep real service credentials in local configuration.
