@@ -5,10 +5,10 @@ The lab track uses 24 square pads. Each is 0.60 m on a side. The ROSMASTER footp
 | Scenario | ROSMASTER 1 | ROSMASTER 2 | Before running |
 | --- | --- | --- | --- |
 | Safe Left Turn | Approach from S6 and stop at the line, then enter, turn 90° left and exit to W5 continuously | Outside the active route | Confirm the route is clear |
-| Unsafe Left Turn | Approach and hold at the stop line | After the first approach completes, drive N3 → C3 → S5 in two 1.80 m stages | Record the oncoming start pad and verify that the staged paths avoid contact |
+| Unsafe Left Turn | Approach the stop line and hold until the operator confirms that the crossing is clear | Drive from N3 through C3 toward S5, executing both 1.80 m segments continuously | Confirm both robots are ready and the physical stop is accessible |
 | Occluded Left Turn | Same timed turn recipe as Safe, with operator confirmation at each stage | Stationary in its measured position | Record the start pad and the obstruction dimensions and position |
 
-The unsafe variant demonstrates the hold decision. It does not deliberately execute a left turn across moving oncoming traffic. The occluded variant has an intentionally blank obstruction geometry until the team measures it. The UI has no automatic occlusion-based movement authorization.
+For Unsafe Left Turn, Start both robots dispatches the opening requests in parallel. ROSMASTER 1 approaches and holds while ROSMASTER 2 crosses continuously. After ROSMASTER 2 is stopped and physically clear of the intersection, the operator confirms clearance before releasing ROSMASTER 1 to turn. The occluded variant has an intentionally blank obstruction geometry until the team measures it. The UI has no automatic occlusion-based movement authorization.
 
 The curve combines forward velocity with yaw rate. The nominal radius is speed divided by yaw rate, capped at 0.333 m to preserve the supplied route geometry. Segment time uses commanded values. Encoder feedback, tire slip compensation and closed-loop stopping at the line require separate physical validation. Each movement stage is limited to 25 seconds. Session authorization expires while waiting and ends when the run finishes.
 

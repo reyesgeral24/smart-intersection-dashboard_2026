@@ -1,4 +1,6 @@
-# Smart Intersection Integrated Patch Guide
+# Windows Patch Guide (Historical)
+
+> This guide documents a previously distributed patch. For a new installation or current operating instructions, use the [main README](../../README.md).
 
 1. Close the terminal running `Start-Dashboard.cmd`.
 2. Extract the patch into the folder containing `Start-Dashboard.cmd` and allow the listed files to be replaced.
@@ -29,7 +31,7 @@ Restart the dashboard and reconnect ROSMASTER 2 to load the updated supervisor. 
 - `src/smart_intersection/windows_ssh.py`
 - `src/smart_intersection/static/app.js`
 - `robot_agents/managed/supervisor.py`
-- `APLICAR_PARCHE.md`
+- `APPLY_PARCHE.md (original patch filename)`
 - `src/smart_intersection/scenarios.py`
 - `robot_agents/managed/protocol.py`
 - `config/scenarios/forward_test.json`
